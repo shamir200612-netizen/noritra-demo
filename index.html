@@ -1,148 +1,598 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ノリトラ デモシミュレーター</title>
-<style>body{font-family:sans-serif;background:#f4fafd;color:#333;margin:0}
-header{background:#fff;border-bottom:4px solid #ffe066;padding:10px 16px}
-h1{font-size:clamp(19px,5.5vw,28px);white-space:nowrap;margin:0}
-main{max-width:900px;margin:auto;padding:14px}
-.card{background:#fff;border:1px solid #d8eef8;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px rgba(80,160,200,.12)}
-button{background:#7fd1f0;border:0;border-radius:12px;padding:12px 18px;font-size:16px;cursor:pointer;text-align:center;transition:.15s}
-button:hover{filter:brightness(1.05)}button:active{transform:scale(.98)}
-.buy{background:#ffd93b;font-weight:bold}.sell{background:#7fd1f0;font-weight:bold}
-canvas{width:100%;height:260px;background:#fff}
-select,input{padding:11px;font-size:16px;border:1px solid #cfe8f5;border-radius:10px;box-sizing:border-box}
-.nav{display:flex;gap:8px}.nav button{flex:1}.nav button.on{background:#ffe066;font-weight:bold}
-.durs{display:flex;flex-wrap:wrap;gap:6px}.durs button{padding:9px 12px;background:#eef7fc}.durs button.on{background:#ffe066;font-weight:bold}
-.bigRate{font-size:34px;font-weight:bold}.tradeBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tradeBtns button{padding:18px;font-size:20px}.page{display:none}.page.on{display:block;animation:fade .25s}@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
-.topnav{position:sticky;top:0;background:#fff;padding:8px 0;z-index:5}
-body{background:linear-gradient(180deg,#eaf6fd,#fffdf2)}
-header{background:rgba(255,255,255,.9);backdrop-filter:blur(8px);position:sticky;top:0;z-index:10}
-.card{border:none;border-radius:20px;box-shadow:0 8px 24px rgba(70,150,190,.14);padding:20px}
-button{border-radius:999px;font-weight:600;box-shadow:0 3px 10px rgba(70,150,190,.18)}
-input,select{width:100%;margin:4px 0 10px;background:#f7fcfe}
-.nav{background:#fff;border-radius:999px;padding:5px;box-shadow:0 4px 16px rgba(70,150,190,.15)}
-.nav button{background:transparent;box-shadow:none}
-.nav button.on{background:linear-gradient(90deg,#ffe066,#ffd93b)}
-.bigRate{letter-spacing:.5px}
-h2{margin-top:0;color:#1479a8}
-.nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.nav button{font-size:14px;padding:10px 2px;white-space:nowrap}</style></head>
-<body><header><h1>ノリトラ デモシミュレーター</h1></header>
-<main><div class="card" id="guide" style="background:#fff8d6"><b>はじめに</b><p id="guideText">投資を始めるには、まず投資用アカウントを作ってください。</p></div><div class="nav"><button id="navAuth" class="on" onclick="screen('auth')">ログイン</button><button id="navTrade" onclick="screen('trade')">取引</button><button onclick="page('mypage')">マイページ</button><button onclick="page('faq')">FAQ</button></div>
-<div class="card"><b>お知らせ</b><p>いつもご利用ありがとうございます。本日も通常通りご利用いただけます。</p>
-</div>
-<div class="card" id="auth"><h2>ログイン・会員登録</h2><p><button onclick="tab('login')">ログイン</button> <button onclick="tab('register')">会員登録</button></p>
-<p><select id="atype"><option>投資用アカウント</option><option disabled>ポイント管理用アカウント（投資用作成後に作成できます）</option></select></p>
-<p>ニックネーム <input id="aname"></p><p>メールアドレス <input id="amail" type="email"></p>
-<p>パスワード <input id="apass" type="password"></p>
-<p id="regBtn"><button onclick="register()">会員登録</button></p><p id="loginBtn" style="display:none"><button onclick="login()">ログイン</button></p>
-<div id="codeArea" style="display:none"><p id="codeMsg"></p>
-<p>6桁の認証コード <input id="acode" maxlength="6"> <span id="timer"></span></p>
-<p><button onclick="verify()">認証する</button> <button onclick="sendCode()">再送信</button></p></div>
-<p id="authMsg"></p><div id="dup" style="display:none"><p>重複の可能性を自動検知しました。アカウントは制限されました。</p>
-<p>AIチャットボット：重複は利用規約外です。</p>
-<button onclick="dupChoice(1)">1. 新規側を削除</button><button onclick="dupChoice(2)">2. 凍結でいい</button>
-<button onclick="dupChoice(3)">3. 新規作成</button><button onclick="dupChoice(4)">4. 重複していない</button></div></div>
-<div id="app" style="display:none">
-<div class="card"><p>ニックネーム <input id="name" value="ユーザー"> <button onclick="logout()">ログアウト</button></p>
-<p>ポイント残高：<b id="bal">100</b> pt（初期100pt）</p></div>
-<div class="card"><h2>チャート</h2><canvas id="cv" width="860" height="260"></canvas>
-<p>現在レート <span class="bigRate" id="rate">100.00</span>　基準 <span id="base">-</span>　<span id="diff"></span></p>
-<div class="durs" id="durs"></div><label style="display:none">判定時間 <select id="dur"><option value="60">1分</option><option value="180">3分</option><option value="420">7分</option><option value="600">10分</option><option value="1800">30分</option><option value="3600">1時間</option><option value="10800">3時間</option></select></label>
-<label>ポイント <input id="amt" type="number" value="10" min="1"></label>
-<div class="tradeBtns"><button class="buy" onclick="confirmTrade('買う')">買う</button> <button class="sell" onclick="confirmTrade('売る')">売る</button></div>
-<p id="pos"></p></div>
-<div class="card"><h2>取引履歴</h2><ul id="hist"></ul><button onclick="csv()">CSV出力</button></div>
-<div class="card"><h2>マイページ</h2>
-<p>友達招待コード：<b id="invite"></b> <button onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('invite').textContent);alert('コピーしました')">コピー</button></p>
-<h3>ポイント履歴</h3><ul id="phist"><li>初期ポイント 100pt</li></ul>
-<h3>損益カレンダー（日次／月次）</h3><p id="cal">まだ取引がありません</p>
-<h3>登録情報の変更申請</h3><input id="chg" placeholder="変更内容"><button onclick="alert('変更申請を受け付けました')">申請する</button>
-<h3>ログイン履歴</h3><ul id="lhist"></ul>
-<h3>パスワード再発行</h3><input id="rmail" placeholder="メールアドレス"><button onclick="alert('再設定コードを送信しました')">再発行する</button></div>
-<div class="card"><h2>FAQ</h2><p>Q. ポイントですか？ A. はい、架空ポイントです。</p><p>Q. 手動決済できますか？ A. できません。判定時間で自動決済されます。</p>
-<h2>お問い合わせ</h2><input id="inq" placeholder="内容"><button onclick="alert('送信しました')">送信</button></div>
-</div><div id="maintView" class="card" style="display:none"><h2>メンテナンス中です</h2><p>しばらくお待ちください。</p></div>
-</main>
-<script>
-let rate=100,pts=[100],bal=100,pos=null,hist=[];
-setInterval(()=>{rate+=(Math.random()-0.5)*0.6;pts.push(rate);if(pts.length>120)pts.shift();draw();
-document.getElementById('rate').textContent=rate.toFixed(2);
-if(pos){let left=Math.max(0,Math.ceil((pos.end-Date.now())/1000));document.getElementById('pos').textContent=pos.side+' 保有中・自動決済まで残り '+left+' 秒（手動決済はできません）';
-document.getElementById('diff').textContent='差 '+(rate-pos.start).toFixed(2);
-if(left<=0)settle();}},1000);
-function draw(){let c=document.getElementById('cv'),x=c.getContext('2d');x.clearRect(0,0,860,260);
-let mn=Math.min(...pts)-1,mx=Math.max(...pts)+1;
-x.strokeStyle='#e3f2fa';x.lineWidth=1;x.fillStyle='#666';x.font='12px sans-serif';
-for(let i=0;i<=4;i++){let y=10+i*60,v=mx-(mx-mn)*i/4;x.beginPath();x.moveTo(60,y);x.lineTo(850,y);x.stroke();x.fillText(v.toFixed(1),5,y+4)}
-if(pos){let by=250-(pos.start-mn)/(mx-mn)*240;x.strokeStyle='#999';x.setLineDash([6,4]);x.beginPath();x.moveTo(60,by);x.lineTo(850,by);x.stroke();x.setLineDash([])}
-x.beginPath();
-pts.forEach((p,i)=>{let px=60+i/(119)*790,py=250-(p-mn)/(mx-mn)*240;i?x.lineTo(px,py):x.moveTo(px,py)});
-let up=pos?rate>=pos.start:pts[pts.length-1]>=pts[0];
-x.strokeStyle=up?'#e6a817':'#2196c9';x.lineWidth=3;x.stroke();
-document.getElementById('diff').style.color=up?'#e6a817':'#2196c9';}
-let loggedIn=false;function confirmTrade(side){if(!loggedIn){alert('投資をやるなら、まず口座（アカウント）を作ってログインしてください。');screen('auth');return}if(pos)return alert('保有中のポジションがあります');
-let d=+document.getElementById('dur').value,a=+document.getElementById('amt').value;
-if(a>bal)return alert('ポイントが足りません');
-if(!confirm(side+' で開始します。判定時間は '+document.getElementById('dur').selectedOptions[0].text+'、手動決済はできません。よろしいですか？'))return;
-bal-=a;upd();pos={side,start:rate,end:Date.now()+d*1000,amt:a};document.getElementById('base').textContent=rate.toFixed(2);}
-function settle(){let win=(pos.side=='買う'&&rate>pos.start)||(pos.side=='売る'&&rate<pos.start);
-let pnl=win?Math.round(pos.amt*0.8):-pos.amt;if(win)bal+=pos.amt+pnl;upd();
-hist.unshift(new Date().toLocaleString()+' '+pos.side+' 開始'+pos.start.toFixed(2)+' 決済'+rate.toFixed(2)+' 損益'+pnl+'pt');
-document.getElementById('hist').innerHTML=hist.map(h=>'<li>'+h+'</li>').join('');
-phist.innerHTML+='<li>'+new Date().toLocaleString()+' 損益 '+pnl+'pt（残高 '+bal+'pt）</li>';cal.textContent='本日の損益：'+hist.length+'件の取引';alert('自動決済されました。損益 '+pnl+'pt');pos=null;document.getElementById('pos').textContent='';}
-function upd(){document.getElementById('bal').textContent=bal}
-function csv(){let b=new Blob([hist.join('\n')],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='history.csv';a.click()}
-function logout(){alert('ログアウトしました')}
-const MAINTENANCE=false;if(MAINTENANCE){document.getElementById('app').style.display='none';document.getElementById('maintView').style.display='block'}
-
-function screen(m){auth.style.display=m=='auth'?'block':'none';app.style.display=m=='trade'?'block':'none';navAuth.className=m=='auth'?'on':'';navTrade.className=m=='trade'?'on':''}function tab(m){regBtn.style.display=m=='register'?'block':'none';loginBtn.style.display=m=='login'?'block':'none'}let code='',codeEnd=0,timerInt=null;
-function users(){return JSON.parse(localStorage.getItem('noritraUsers')||'[]')}
-function saveUsers(u){localStorage.setItem('noritraUsers',JSON.stringify(u))}
-function register(){let n=aname.value.trim(),m=amail.value.trim(),pw=apass.value;
-if(!n||!m||!pw)return authMsg.textContent='全部入力してね';
-let u=users();
-if(u.some(x=>x.name==n||x.mail==m)){dup.style.display='block';authMsg.textContent='制限中です。お問い合わせのみ利用できます。';return}
-u.push({name:n,mail:m,type:atype.value,verified:false});saveUsers(u);
-authMsg.textContent='会員登録予約完了。認証コードを入力して本登録を完了してね。';sendCode();}
-function sendCode(){code=String(Math.floor(100000+Math.random()*900000));codeEnd=Date.now()+300000;
-codeArea.style.display='block';codeMsg.textContent='認証コードを送信しました（画面検証用のため表示：'+code+'）';
-clearInterval(timerInt);timerInt=setInterval(()=>{let s=Math.max(0,Math.ceil((codeEnd-Date.now())/1000));
-timer.textContent='残り有効時間 '+Math.floor(s/60)+'分'+(s%60)+'秒';if(s<=0)clearInterval(timerInt)},500);}
-function verify(){if(Date.now()>codeEnd)return authMsg.textContent='コードの有効期限が切れました。再送信してね。';
-if(acode.value!=code)return authMsg.textContent='コードが違います。';
-let u=users(),x=u.find(x=>x.mail==amail.value.trim());if(x)x.verified=true;saveUsers(u);
-authMsg.textContent='本登録が完了しました。ログインできます。';guideText.textContent='本登録が完了しました。ログインしてください。';document.querySelectorAll('option[disabled]').forEach(o=>o.disabled=false);tab('login');}
-function login(){let u=users(),x=u.find(x=>x.mail==amail.value.trim());
-if(!x)return authMsg.textContent='アカウントが見つかりません。';
-if(!x.verified){authMsg.textContent='本登録が終わっていません。認証コードを入力してね。';sendCode();return}
-authMsg.textContent='ログインしました。こんにちは、'+x.name+'さん。';document.getElementById('name').value=x.name;loggedIn=true;guideText.textContent='ログインしました。取引画面へ進みます。ポイントの確認はポイント管理用アカウントでもできます。';screen('trade');}
-function dupChoice(n){authMsg.textContent='選択 '+n+' を記録しました。運営確認へ回します。';}
-
-[["1分",60],["3分",180],["7分",420],["10分",600],["30分",1800],["1時間",3600],["3時間",10800]].forEach(([label,v],i)=>{
-let b=document.createElement('button');b.textContent=label;if(i==0)b.className='on';
-b.onclick=()=>{dur.value=v;[...durs.children].forEach(x=>x.className='');b.className='on'};durs.appendChild(b)});
-
-invite.textContent='NORI-'+Math.random().toString(36).slice(2,8).toUpperCase();
-let lh=JSON.parse(localStorage.getItem('noritraLogin')||'[]');
-lh.unshift(new Date().toLocaleString()+' ログイン');localStorage.setItem('noritraLogin',JSON.stringify(lh.slice(0,10)));
-lhist.innerHTML=lh.slice(0,10).map(x=>'<li>'+x+'</li>').join('');
-
-// ページ切り替え：1画面に1ページだけ表示
-function page(name){
-  document.querySelectorAll('.card').forEach(c=>{
-    let h=c.querySelector('h2')?c.querySelector('h2').textContent:'';
-    let pg='trade';
-    if(c.id=='auth'||c.id=='guide')pg='auth';
-    else if(h.includes('マイページ'))pg='mypage';
-    else if(h.includes('FAQ'))pg='faq';
-    else if(h.includes('お知らせ'))pg='auth';
-    c.classList.add('page');c.classList.toggle('on',pg==name);
-  });
-  if(name=='trade'){app.style.display='block';auth.style.display='none'}
-  if(name=='auth'){auth.style.display='block'}
-  window.scrollTo({top:0,behavior:'smooth'});
+<style>
+:root{
+  --yellow:#ffd93b; --yellow-soft:#fff6cf;
+  --blue:#39b6e8; --blue-dark:#1283b8; --blue-soft:#e8f6fd;
+  --ink:#24313a; --sub:#6b7d89; --line:#e2eef5;
+  --up:#12a150; --down:#e05252;
+  --radius:18px;
+  --shadow:0 6px 20px rgba(40,130,175,.10);
 }
-let _screen=screen;screen=function(m){_screen(m);page(m)};
-page('auth');
-draw();
-</script></body></html>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+  background:linear-gradient(180deg,#eef8fd 0,#ffffff 260px);
+  color:var(--ink); font-size:15px; line-height:1.55;
+}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
+/* ヘッダー */
+header{
+  position:sticky;top:0;z-index:20;
+  display:flex;align-items:center;gap:10px;
+  padding:10px 16px;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);
+}
+.logo{
+  width:34px;height:34px;flex:0 0 34px;border-radius:11px;
+  background:linear-gradient(135deg,var(--yellow),#ffec8a);
+  display:grid;place-items:center;font-weight:800;font-size:17px;color:#7a5b00;
+  box-shadow:0 3px 8px rgba(240,190,0,.35);
+}
+h1{font-size:clamp(14px,4.2vw,17px);margin:0;white-space:nowrap;letter-spacing:.2px}
+.bal-chip{
+  margin-left:auto;white-space:nowrap;font-size:12px;font-weight:700;
+  background:var(--blue-soft);color:var(--blue-dark);
+  padding:5px 10px;border-radius:999px;
+}
+main{flex:1;padding:16px 16px 96px}
+/* ページ */
+.page{display:none}
+.page.on{display:block;animation:fade .22s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* カード */
+.card{
+  background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:18px;margin:0 0 14px;
+}
+.card h2{font-size:16px;margin:0 0 12px;color:var(--ink)}
+.card h3{font-size:14px;margin:18px 0 8px;color:var(--blue-dark)}
+.card h3:first-of-type{margin-top:6px}
+.muted{color:var(--sub);font-size:13px}
+/* 案内 */
+.guide{
+  background:var(--yellow-soft);border:1px solid #f3df8f;border-radius:var(--radius);
+  padding:14px 16px;margin:0 0 14px;display:flex;gap:10px;align-items:flex-start;
+}
+.guide .dot{flex:0 0 22px;width:22px;height:22px;border-radius:50%;background:var(--yellow);
+  display:grid;place-items:center;font-weight:800;font-size:13px;color:#7a5b00;margin-top:1px}
+.guide p{margin:0;font-size:14px}
+.steps{display:flex;gap:6px;margin:0 0 14px}
+.steps span{flex:1;text-align:center;font-size:11px;color:var(--sub);padding-top:8px;position:relative;white-space:nowrap}
+.steps span::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;border-radius:99px;background:var(--line)}
+.steps span.done{color:var(--blue-dark);font-weight:700}
+.steps span.done::before{background:var(--blue)}
+/* タブ */
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--blue-soft);border-radius:12px;padding:4px;margin:0 0 16px}
+.seg button{border:0;background:transparent;padding:10px;font-size:15px;font-weight:700;color:var(--sub);
+  border-radius:9px;cursor:pointer;white-space:nowrap;transition:.15s}
+.seg button.on{background:#fff;color:var(--blue-dark);box-shadow:0 2px 8px rgba(40,130,175,.15)}
+/* フォーム */
+label{display:block;font-size:13px;font-weight:700;color:var(--sub);margin:0 0 6px}
+.field{margin:0 0 14px}
+input,select,textarea{
+  width:100%;height:48px;padding:0 14px;font-size:16px;color:var(--ink);
+  border:1.5px solid var(--line);border-radius:12px;background:#fbfdfe;outline:none;
+}
+textarea{height:auto;padding:12px 14px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--blue);background:#fff}
+.btn{
+  display:block;width:100%;border:0;cursor:pointer;text-align:center;
+  padding:14px;font-size:16px;font-weight:800;border-radius:14px;transition:.15s;
+}
+.btn:active{transform:scale(.985)}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 6px 16px rgba(57,182,232,.35)}
+.btn-yellow{background:var(--yellow);color:#6b5200;box-shadow:0 6px 16px rgba(240,190,0,.30)}
+.btn-ghost{background:var(--blue-soft);color:var(--blue-dark)}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.msg{font-size:14px;margin:12px 0 0;min-height:1.4em}
+.msg.err{color:var(--down)} .msg.ok{color:var(--up)}
+.code-input{font-size:24px;letter-spacing:8px;text-align:center;font-weight:800}
+.timer{font-size:13px;color:var(--sub);text-align:center;margin:8px 0 0}
+/* チャットボット */
+.chat{background:var(--blue-soft);border-radius:14px;padding:14px;margin-top:14px}
+.chat p{margin:0 0 10px;font-size:14px}
+.chat .choices{display:grid;gap:8px}
+.chat .choices button{
+  border:1.5px solid #c4e6f7;background:#fff;border-radius:12px;padding:11px 12px;
+  font-size:14px;font-weight:700;color:var(--blue-dark);cursor:pointer;text-align:left;
+}
+/* チャート */
+.rate-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 4px}
+.rate-label{font-size:12px;color:var(--sub);font-weight:700}
+.big-rate{font-size:36px;font-weight:800;letter-spacing:.5px;line-height:1.1}
+.diff{font-size:14px;font-weight:800;padding:3px 10px;border-radius:999px;background:var(--blue-soft);color:var(--sub);white-space:nowrap}
+.diff.up{background:#e5f7ec;color:var(--up)} .diff.down{background:#fdecec;color:var(--down)}
+.base-line{font-size:13px;color:var(--sub);margin:0 0 10px}
+canvas#cv{width:100%;height:220px;display:block}
+/* 判定時間 */
+.durs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.durs button{
+  border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 2px;
+  font-size:14px;font-weight:700;color:var(--sub);cursor:pointer;white-space:nowrap;transition:.15s;
+}
+.durs button.on{background:var(--yellow);border-color:var(--yellow);color:#6b5200}
+.amt-row{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.amt-row label{margin:0;white-space:nowrap}
+.amt-row input{flex:1}
+.trade-btns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.trade-btns button{
+  border:0;cursor:pointer;border-radius:16px;padding:18px 0;font-size:20px;font-weight:800;transition:.15s;
+}
+.trade-btns button:active{transform:scale(.98)}
+.buy{background:var(--yellow);color:#6b5200;box-shadow:0 8px 18px rgba(240,190,0,.35)}
+.sell{background:var(--blue);color:#fff;box-shadow:0 8px 18px rgba(57,182,232,.35)}
+.pos{
+  margin:14px 0 0;background:var(--blue-soft);border-radius:12px;padding:12px 14px;
+  font-size:14px;font-weight:700;color:var(--blue-dark);display:none;
+}
+.pos.on{display:block}
+/* リスト */
+ul.plain{list-style:none;margin:0;padding:0}
+ul.plain li{padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}
+ul.plain li:last-child{border-bottom:0}
+.empty{color:var(--sub);font-size:14px;margin:0}
+.invite{
+  display:flex;align-items:center;gap:10px;background:var(--yellow-soft);
+  border:1.5px dashed #ecd26a;border-radius:12px;padding:12px 14px;
+}
+.invite b{font-size:17px;letter-spacing:1px}
+.invite button{margin-left:auto;border:0;background:var(--yellow);color:#6b5200;font-weight:800;
+  border-radius:10px;padding:9px 14px;cursor:pointer;white-space:nowrap}
+/* FAQ */
+.faq-q{font-weight:800;margin:14px 0 4px;font-size:14px}
+.faq-q:first-of-type{margin-top:0}
+.faq-a{margin:0;color:var(--sub);font-size:14px}
+/* 下部ナビ */
+nav{
+  position:fixed;left:0;right:0;bottom:0;z-index:20;
+  background:rgba(255,255,255,.96);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.nav-inner{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+.nav-inner button{
+  border:0;background:transparent;cursor:pointer;padding:9px 2px 8px;
+  font-size:12px;font-weight:700;color:var(--sub);white-space:nowrap;
+  display:flex;flex-direction:column;align-items:center;gap:2px;
+}
+.nav-inner button .ico{font-size:19px;line-height:1}
+.nav-inner button.on{color:var(--blue-dark)}
+.nav-inner button.on .ico{
+  background:var(--yellow-soft);border-radius:999px;padding:2px 14px;
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="logo">ノ</div>
+  <h1>ノリトラ デモシミュレーター</h1>
+  <span class="bal-chip" id="balChip">100 pt</span>
+</header>
+
+<main id="main">
+  <!-- ログイン／会員登録 -->
+  <section class="page on" id="page-auth">
+    <div class="guide"><div class="dot">!</div><p id="guideText">投資を始めるには、まず投資用アカウントを作ってください。</p></div>
+    <div class="steps" id="steps">
+      <span class="done">1. 会員登録</span><span id="step2">2. 認証コード</span><span id="step3">3. ログイン</span><span id="step4">4. 取引開始</span>
+    </div>
+    <div class="card">
+      <div class="seg">
+        <button id="segRegister" class="on" onclick="tab('register')">会員登録</button>
+        <button id="segLogin" onclick="tab('login')">ログイン</button>
+      </div>
+      <div class="field">
+        <label for="atype">アカウントの種類</label>
+        <select id="atype">
+          <option value="投資用アカウント">投資用アカウント</option>
+          <option value="ポイント管理用アカウント" id="pointOpt" disabled>ポイント管理用アカウント（投資用作成後）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="aname">ニックネーム</label>
+        <input id="aname" autocomplete="nickname" placeholder="例：のり">
+      </div>
+      <div class="field">
+        <label for="amail">メールアドレス</label>
+        <input id="amail" type="email" autocomplete="email" placeholder="example@mail.com">
+      </div>
+      <div class="field">
+        <label for="apass">パスワード</label>
+        <input id="apass" type="password" autocomplete="current-password" placeholder="パスワード">
+      </div>
+      <button class="btn btn-primary" id="regBtn" onclick="register()">会員登録する</button>
+      <button class="btn btn-primary" id="loginBtn" style="display:none" onclick="login()">ログインする</button>
+
+      <div id="codeArea" style="display:none;margin-top:18px">
+        <div class="field">
+          <label for="acode">6桁の認証コード</label>
+          <input id="acode" class="code-input" inputmode="numeric" maxlength="6" placeholder="------">
+        </div>
+        <p class="muted" id="codeMsg" style="text-align:center;margin:0"></p>
+        <p class="timer" id="timer"></p>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn btn-yellow" onclick="verify()">認証する</button>
+          <button class="btn btn-ghost" onclick="sendCode()">再送信</button>
+        </div>
+      </div>
+
+      <p class="msg" id="authMsg"></p>
+
+      <div class="chat" id="dup" style="display:none">
+        <p><b>AIチャットボット</b><br>重複の可能性を自動検知しました。アカウントは制限されています。重複登録は利用規約外です。どうしますか？</p>
+        <div class="choices">
+          <button onclick="dupChoice(1)">1. 新規側を削除する</button>
+          <button onclick="dupChoice(2)">2. 凍結でいい</button>
+          <button onclick="dupChoice(3)">3. 新規作成する</button>
+          <button onclick="dupChoice(4)">4. 重複していない</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>お知らせ</h2>
+      <p class="muted" style="margin:0">いつもご利用ありがとうございます。本日も通常通りご利用いただけます。</p>
+    </div>
+  </section>
+
+  <!-- 取引 -->
+  <section class="page" id="page-trade">
+    <div class="card">
+      <div class="rate-head">
+        <span class="rate-label">現在レート</span>
+        <span class="big-rate" id="rate">100.00</span>
+        <span class="diff" id="diff">±0.00</span>
+      </div>
+      <p class="base-line">基準レート：<b id="base">—</b></p>
+      <canvas id="cv"></canvas>
+      <div class="durs" id="durs"></div>
+      <div class="amt-row">
+        <label for="amt">ポイント</label>
+        <input id="amt" type="number" value="10" min="1">
+      </div>
+      <div class="trade-btns">
+        <button class="buy" onclick="confirmTrade('買う')">買う ▲</button>
+        <button class="sell" onclick="confirmTrade('売る')">売る ▼</button>
+      </div>
+      <p class="pos" id="pos"></p>
+    </div>
+
+    <div class="card">
+      <h2>取引履歴</h2>
+      <ul class="plain" id="hist"></ul>
+      <p class="empty" id="histEmpty">まだ取引がありません</p>
+      <button class="btn btn-ghost" style="margin-top:12px" onclick="csv()">CSV出力</button>
+    </div>
+  </section>
+
+  <!-- マイページ -->
+  <section class="page" id="page-mypage">
+    <div class="card">
+      <h2 id="myName">マイページ</h2>
+      <p class="muted" style="margin:0 0 14px">ポイント残高：<b id="bal" style="color:var(--ink);font-size:18px">100</b> pt</p>
+      <label>友達招待コード</label>
+      <div class="invite"><b id="invite"></b><button onclick="copyInvite()">コピー</button></div>
+    </div>
+    <div class="card">
+      <h3>ポイント履歴</h3>
+      <ul class="plain" id="phist"><li>初期ポイント 100pt</li></ul>
+      <h3>損益カレンダー（日次／月次）</h3>
+      <p class="empty" id="cal">まだ取引がありません</p>
+      <h3>ログイン履歴</h3>
+      <ul class="plain" id="lhist"></ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">登録情報の変更申請</h3>
+      <div class="field"><input id="chg" placeholder="変更内容を入力"></div>
+      <button class="btn btn-ghost" onclick="alert('変更申請を受け付けました')">申請する</button>
+      <h3>パスワード再発行</h3>
+      <div class="field"><input id="rmail" type="email" placeholder="メールアドレス"></div>
+      <button class="btn btn-ghost" onclick="alert('再設定コードを送信しました')">再発行する</button>
+      <button class="btn btn-yellow" style="margin-top:18px" onclick="logout()">ログアウト</button>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="page" id="page-faq">
+    <div class="card">
+      <h2>よくある質問</h2>
+      <p class="faq-q">Q. ポイントで取引するのですか？</p>
+      <p class="faq-a">A. はい。最初に100ptが付与されます。</p>
+      <p class="faq-q">Q. 手動で決済できますか？</p>
+      <p class="faq-a">A. できません。選んだ判定時間が来ると自動で決済されます。</p>
+      <p class="faq-q">Q. アカウントは2つ必要ですか？</p>
+      <p class="faq-a">A. まず投資用アカウントを作ってください。ポイント管理用アカウントはそのあとで作成できます。</p>
+    </div>
+    <div class="card">
+      <h2>お問い合わせ</h2>
+      <div class="field"><textarea id="inq" rows="4" placeholder="お問い合わせ内容を入力してください"></textarea></div>
+      <button class="btn btn-primary" onclick="sendInquiry()">送信する</button>
+    </div>
+  </section>
+
+  <section class="page" id="page-maint">
+    <div class="card" style="text-align:center;padding:36px 18px">
+      <h2>メンテナンス中です</h2>
+      <p class="muted" style="margin:0">しばらくお待ちください。</p>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <div class="nav-inner">
+    <button id="nav-auth" class="on" onclick="goPage('auth')"><span class="ico">👤</span>ログイン</button>
+    <button id="nav-trade" onclick="goPage('trade')"><span class="ico">📈</span>取引</button>
+    <button id="nav-mypage" onclick="goPage('mypage')"><span class="ico">⭐</span>マイページ</button>
+    <button id="nav-faq" onclick="goPage('faq')"><span class="ico">❓</span>FAQ</button>
+  </div>
+</nav>
+</div>
+
+<script>
+const MAINTENANCE = false; // メンテナンス表示はここで切り替え
+
+let rate = 100, pts = [100], bal = 100, pos = null, hist = [];
+let loggedIn = false, currentPage = 'auth';
+let selectedDur = 60, selectedDurLabel = '1分';
+const $ = id => document.getElementById(id);
+
+/* ---------- ページ切り替え ---------- */
+function goPage(name){
+  if(MAINTENANCE) name = 'maint';
+  if(name === 'trade' && !loggedIn){
+    showPage('auth');
+    setGuide('投資をやるなら、まず口座（アカウント）を作ってログインしてください。');
+    setMsg('まずは投資用アカウントの作成からお願いします。', 'err');
+    return;
+  }
+  showPage(name);
+}
+function showPage(name){
+  currentPage = name;
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'page-' + name));
+  document.querySelectorAll('.nav-inner button').forEach(b => b.classList.toggle('on', b.id === 'nav-' + name));
+  window.scrollTo({top:0});
+  if(name === 'trade') draw();
+}
+function setGuide(text){ $('guideText').textContent = text; }
+function setMsg(text, kind){
+  const m = $('authMsg'); m.textContent = text;
+  m.className = 'msg' + (kind ? ' ' + kind : '');
+}
+function setStep(n){
+  ['step2','step3','step4'].forEach((id,i)=> $(id).classList.toggle('done', n >= i + 2));
+}
+
+/* ---------- ログイン／会員登録 ---------- */
+function tab(m){
+  $('segRegister').classList.toggle('on', m === 'register');
+  $('segLogin').classList.toggle('on', m === 'login');
+  $('regBtn').style.display = m === 'register' ? 'block' : 'none';
+  $('loginBtn').style.display = m === 'login' ? 'block' : 'none';
+}
+function users(){ return JSON.parse(localStorage.getItem('noritraUsers') || '[]'); }
+function saveUsers(u){ localStorage.setItem('noritraUsers', JSON.stringify(u)); }
+function unlockPointAccount(){ $('pointOpt').disabled = false; $('pointOpt').textContent = 'ポイント管理用アカウント'; }
+if(users().some(u => u.verified)) unlockPointAccount();
+
+function register(){
+  const n = $('aname').value.trim(), m = $('amail').value.trim(), pw = $('apass').value;
+  if(!n || !m || !pw) return setMsg('ニックネーム・メールアドレス・パスワードを全部入力してください。', 'err');
+  const u = users();
+  if(u.some(x => x.name === n || x.mail === m)){
+    $('dup').style.display = 'block';
+    return setMsg('制限中です。お問い合わせのみ利用できます。', 'err');
+  }
+  u.push({name:n, mail:m, type:$('atype').value, verified:false});
+  saveUsers(u);
+  setStep(2);
+  setGuide('会員登録の予約が完了しました。認証コードを入力して本登録を完了してください。');
+  setMsg('会員登録予約完了。認証コードを入力してください。', 'ok');
+  sendCode();
+}
+let code = '', codeEnd = 0, timerInt = null;
+function sendCode(){
+  code = String(Math.floor(100000 + Math.random() * 900000));
+  codeEnd = Date.now() + 300000;
+  $('codeArea').style.display = 'block';
+  $('codeMsg').textContent = '認証コードを送信しました（確認用表示：' + code + '）';
+  clearInterval(timerInt);
+  const tick = () => {
+    const s = Math.max(0, Math.ceil((codeEnd - Date.now()) / 1000));
+    $('timer').textContent = s > 0 ? '残り有効時間 ' + Math.floor(s/60) + '分' + (s%60) + '秒' : '有効期限が切れました。再送信してください。';
+    if(s <= 0) clearInterval(timerInt);
+  };
+  tick(); timerInt = setInterval(tick, 500);
+}
+function verify(){
+  if(Date.now() > codeEnd) return setMsg('コードの有効期限が切れました。再送信してください。', 'err');
+  if($('acode').value.trim() !== code) return setMsg('コードが違います。もう一度確認してください。', 'err');
+  const u = users(), x = u.find(x => x.mail === $('amail').value.trim());
+  if(x) x.verified = true;
+  saveUsers(u);
+  unlockPointAccount();
+  setStep(3);
+  $('codeArea').style.display = 'none';
+  setGuide('本登録が完了しました。ログインしてください。ポイント管理用アカウントも作成できるようになりました。');
+  setMsg('本登録が完了しました。ログインできます。', 'ok');
+  tab('login');
+}
+function login(){
+  const u = users(), x = u.find(x => x.mail === $('amail').value.trim());
+  if(!x) return setMsg('アカウントが見つかりません。先に会員登録してください。', 'err');
+  if(!x.verified){
+    setMsg('本登録が終わっていません。認証コードを入力してください。', 'err');
+    return sendCode();
+  }
+  loggedIn = true;
+  $('myName').textContent = 'こんにちは、' + x.name + 'さん';
+  setStep(4);
+  const lh = JSON.parse(localStorage.getItem('noritraLogin') || '[]');
+  lh.unshift(new Date().toLocaleString() + ' ログイン');
+  localStorage.setItem('noritraLogin', JSON.stringify(lh.slice(0,10)));
+  renderLoginHistory();
+  setMsg('ログインしました。', 'ok');
+  showPage('trade');
+}
+function logout(){
+  loggedIn = false;
+  setGuide('ログアウトしました。またログインしてください。');
+  tab('login');
+  showPage('auth');
+}
+function dupChoice(n){
+  setMsg('選択 ' + n + ' を記録しました。運営確認へ回します。', 'ok');
+  $('dup').style.display = 'none';
+}
+function renderLoginHistory(){
+  const lh = JSON.parse(localStorage.getItem('noritraLogin') || '[]');
+  $('lhist').innerHTML = lh.length
+    ? lh.slice(0,10).map(x => '<li>' + x + '</li>').join('')
+    : '<li class="empty">まだありません</li>';
+}
+renderLoginHistory();
+
+/* ---------- チャート ---------- */
+function draw(){
+  const c = $('cv'); if(!c || currentPage !== 'trade') return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = c.clientWidth, H = c.clientHeight;
+  if(c.width !== W * dpr){ c.width = W * dpr; c.height = H * dpr; }
+  const x = c.getContext('2d');
+  x.setTransform(dpr,0,0,dpr,0,0);
+  x.clearRect(0,0,W,H);
+  const padR = 46, plotW = W - padR - 6, top = 10, plotH = H - 24;
+  let mn = Math.min(...pts), mx = Math.max(...pts);
+  if(pos){ mn = Math.min(mn, pos.start); mx = Math.max(mx, pos.start); }
+  const pad = Math.max(0.5, (mx - mn) * 0.15); mn -= pad; mx += pad;
+  const Y = v => top + (mx - v) / (mx - mn) * plotH;
+  // グリッド＋右軸ラベル
+  x.font = '11px sans-serif'; x.textBaseline = 'middle';
+  for(let i = 0; i <= 4; i++){
+    const v = mx - (mx - mn) * i / 4, y = Y(v);
+    x.strokeStyle = '#e6f2f9'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(4, y); x.lineTo(4 + plotW, y); x.stroke();
+    x.fillStyle = '#8aa3b1'; x.fillText(v.toFixed(1), 8 + plotW, y);
+  }
+  const ref = pos ? pos.start : pts[0];
+  const up = rate >= ref;
+  const color = up ? '#12a150' : '#e05252';
+  // 基準点線
+  if(pos){
+    x.strokeStyle = '#b7c9d4'; x.setLineDash([5,4]); x.lineWidth = 1.2;
+    x.beginPath(); x.moveTo(4, Y(pos.start)); x.lineTo(4 + plotW, Y(pos.start)); x.stroke();
+    x.setLineDash([]);
+  }
+  // 面＋線
+  const X = i => 4 + i / 119 * plotW;
+  x.beginPath();
+  pts.forEach((p,i) => i ? x.lineTo(X(i), Y(p)) : x.moveTo(X(i), Y(p)));
+  x.strokeStyle = color; x.lineWidth = 2.4; x.lineJoin = 'round'; x.stroke();
+  x.lineTo(X(pts.length - 1), top + plotH); x.lineTo(X(0), top + plotH); x.closePath();
+  x.fillStyle = up ? 'rgba(18,161,80,.10)' : 'rgba(224,82,82,.10)'; x.fill();
+  // 現在点
+  x.beginPath();
+  x.arc(X(pts.length - 1), Y(rate), 4, 0, Math.PI * 2);
+  x.fillStyle = color; x.fill();
+  x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
+}
+window.addEventListener('resize', draw);
+
+setInterval(() => {
+  rate += (Math.random() - 0.5) * 0.6;
+  pts.push(rate); if(pts.length > 120) pts.shift();
+  $('rate').textContent = rate.toFixed(2);
+  const ref = pos ? pos.start : pts[0];
+  const d = rate - ref;
+  const diffEl = $('diff');
+  diffEl.textContent = (d >= 0 ? '+' : '') + d.toFixed(2);
+  diffEl.className = 'diff ' + (d > 0 ? 'up' : d < 0 ? 'down' : '');
+  if(pos){
+    const left = Math.max(0, Math.ceil((pos.end - Date.now()) / 1000));
+    const mm = Math.floor(left / 60), ss = String(left % 60).padStart(2,'0');
+    $('pos').textContent = pos.side + ' 保有中（' + pos.amt + 'pt）・自動決済まで残り ' + mm + ':' + ss + '（手動決済はできません）';
+    if(left <= 0) settle();
+  }
+  draw();
+}, 1000);
+
+/* ---------- 取引 ---------- */
+[['1分',60],['3分',180],['7分',420],['10分',600],['30分',1800],['1時間',3600],['3時間',10800]]
+.forEach(([label,v],i) => {
+  const b = document.createElement('button');
+  b.textContent = label;
+  if(i === 0) b.className = 'on';
+  b.onclick = () => {
+    selectedDur = v; selectedDurLabel = label;
+    [...$('durs').children].forEach(el => el.className = '');
+    b.className = 'on';
+  };
+  $('durs').appendChild(b);
+});
+
+function confirmTrade(side){
+  if(!loggedIn){
+    showPage('auth');
+    setGuide('投資をやるなら、まず口座（アカウント）を作ってログインしてください。');
+    return;
+  }
+  if(pos) return alert('保有中のポジションがあります。自動決済までお待ちください。');
+  const a = Math.floor(+$('amt').value);
+  if(!a || a < 1) return alert('ポイントを入力してください。');
+  if(a > bal) return alert('ポイントが足りません。');
+  if(!confirm(side + ' で開始します。\n判定時間：' + selectedDurLabel + '\nポイント：' + a + 'pt\n手動決済はできません。よろしいですか？')) return;
+  bal -= a; updBal();
+  pos = {side, start:rate, end:Date.now() + selectedDur * 1000, amt:a};
+  $('base').textContent = rate.toFixed(2);
+  $('pos').classList.add('on');
+  draw();
+}
+function settle(){
+  const win = (pos.side === '買う' && rate > pos.start) || (pos.side === '売る' && rate < pos.start);
+  const pnl = win ? Math.round(pos.amt * 0.8) : -pos.amt;
+  if(win) bal += pos.amt + pnl;
+  updBal();
+  const now = new Date().toLocaleString();
+  hist.unshift(now + ' ' + pos.side + ' 開始' + pos.start.toFixed(2) + ' → 決済' + rate.toFixed(2) + ' 損益' + (pnl >= 0 ? '+' : '') + pnl + 'pt');
+  $('hist').innerHTML = hist.map(h => '<li>' + h + '</li>').join('');
+  $('histEmpty').style.display = 'none';
+  $('phist').innerHTML += '<li>' + now + ' 損益 ' + (pnl >= 0 ? '+' : '') + pnl + 'pt（残高 ' + bal + 'pt）</li>';
+  $('cal').textContent = '本日：' + hist.length + '件の取引';
+  $('pos').classList.remove('on'); $('pos').textContent = '';
+  $('base').textContent = '—';
+  pos = null;
+  alert('自動決済されました。損益 ' + (pnl >= 0 ? '+' : '') + pnl + 'pt');
+}
+function updBal(){ $('bal').textContent = bal; $('balChip').textContent = bal + ' pt'; }
+function csv(){
+  const b = new Blob(['\ufeff' + hist.join('\n')], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = 'history.csv'; a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+/* ---------- マイページ／その他 ---------- */
+$('invite').textContent = 'NORI-' + Math.random().toString(36).slice(2,8).toUpperCase();
+function copyInvite(){
+  const t = $('invite').textContent;
+  if(navigator.clipboard) navigator.clipboard.writeText(t);
+  alert('招待コードをコピーしました：' + t);
+}
+function sendInquiry(){
+  if(!$('inq').value.trim()) return alert('お問い合わせ内容を入力してください。');
+  $('inq').value = '';
+  alert('送信しました。ありがとうございます。');
+}
+
+if(MAINTENANCE) showPage('maint');
+</script>
+</body>
+</html>
