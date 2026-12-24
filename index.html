@@ -40,6 +40,13 @@ select,input{padding:11px;font-size:16px;border:1px solid #cfe8f5;border-radius:
 <div class="tradeBtns"><button class="buy" onclick="confirmTrade('買う')">買う</button> <button class="sell" onclick="confirmTrade('売る')">売る</button></div>
 <p id="pos"></p></div>
 <div class="card"><h2>取引履歴</h2><ul id="hist"></ul><button onclick="csv()">CSV出力</button></div>
+<div class="card"><h2>マイページ</h2>
+<p>友達招待コード：<b id="invite"></b> <button onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('invite').textContent);alert('コピーしました')">コピー</button></p>
+<h3>ポイント履歴</h3><ul id="phist"><li>初期ポイント 100pt</li></ul>
+<h3>損益カレンダー（日次／月次）</h3><p id="cal">まだ取引がありません</p>
+<h3>登録情報の変更申請</h3><input id="chg" placeholder="変更内容"><button onclick="alert('変更申請を受け付けました')">申請する</button>
+<h3>ログイン履歴</h3><ul id="lhist"></ul>
+<h3>パスワード再発行</h3><input id="rmail" placeholder="メールアドレス"><button onclick="alert('再設定コードを送信しました')">再発行する</button></div>
 <div class="card"><h2>FAQ</h2><p>Q. ポイントですか？ A. はい、架空ポイントです。</p><p>Q. 手動決済できますか？ A. できません。判定時間で自動決済されます。</p>
 <h2>お問い合わせ</h2><input id="inq" placeholder="内容"><button onclick="alert('送信しました')">送信</button></div>
 </div><div id="maintView" class="card" style="display:none"><h2>メンテナンス中です</h2><p>しばらくお待ちください。</p></div>
@@ -70,7 +77,7 @@ function settle(){let win=(pos.side=='買う'&&rate>pos.start)||(pos.side=='売�
 let pnl=win?Math.round(pos.amt*0.8):-pos.amt;if(win)bal+=pos.amt+pnl;upd();
 hist.unshift(new Date().toLocaleString()+' '+pos.side+' 開始'+pos.start.toFixed(2)+' 決済'+rate.toFixed(2)+' 損益'+pnl+'pt');
 document.getElementById('hist').innerHTML=hist.map(h=>'<li>'+h+'</li>').join('');
-alert('自動決済されました。損益 '+pnl+'pt');pos=null;document.getElementById('pos').textContent='';}
+phist.innerHTML+='<li>'+new Date().toLocaleString()+' 損益 '+pnl+'pt（残高 '+bal+'pt）</li>';cal.textContent='本日の損益：'+hist.length+'件の取引';alert('自動決済されました。損益 '+pnl+'pt');pos=null;document.getElementById('pos').textContent='';}
 function upd(){document.getElementById('bal').textContent=bal}
 function csv(){let b=new Blob([hist.join('\n')],{type:'text/csv'});let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='history.csv';a.click()}
 function logout(){alert('ログアウトしました')}
@@ -102,5 +109,10 @@ function dupChoice(n){authMsg.textContent='選択 '+n+' を記録しました。
 [["1分",60],["3分",180],["7分",420],["10分",600],["30分",1800],["1時間",3600],["3時間",10800]].forEach(([label,v],i)=>{
 let b=document.createElement('button');b.textContent=label;if(i==0)b.className='on';
 b.onclick=()=>{dur.value=v;[...durs.children].forEach(x=>x.className='');b.className='on'};durs.appendChild(b)});
+
+invite.textContent='NORI-'+Math.random().toString(36).slice(2,8).toUpperCase();
+let lh=JSON.parse(localStorage.getItem('noritraLogin')||'[]');
+lh.unshift(new Date().toLocaleString()+' ログイン');localStorage.setItem('noritraLogin',JSON.stringify(lh.slice(0,10)));
+lhist.innerHTML=lh.slice(0,10).map(x=>'<li>'+x+'</li>').join('');
 draw();
 </script></body></html>
