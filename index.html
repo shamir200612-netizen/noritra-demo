@@ -15,7 +15,7 @@ select,input{padding:11px;font-size:16px;border:1px solid #cfe8f5;border-radius:
 .bigRate{font-size:34px;font-weight:bold}.tradeBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tradeBtns button{padding:18px;font-size:20px}</style></head>
 <body><header><h1>ノリトラ デモシミュレーター</h1></header>
-<main><div class="nav"><button id="navAuth" class="on" onclick="screen('auth')">ログイン／会員登録</button><button id="navTrade" onclick="screen('trade')">チャート・取引</button></div>
+<main><div class="card" id="guide" style="background:#fff8d6"><b>はじめに</b><p id="guideText">投資を始めるには、まず投資用アカウントを作ってください。</p></div><div class="nav"><button id="navAuth" class="on" onclick="screen('auth')">ログイン／会員登録</button><button id="navTrade" onclick="screen('trade')">チャート・取引</button></div>
 <div class="card"><b>お知らせ</b><p>いつもご利用ありがとうございます。本日も通常通りご利用いただけます。</p>
 </div>
 <div class="card" id="auth"><h2>ログイン・会員登録</h2><p><button onclick="tab('login')">ログイン</button> <button onclick="tab('register')">会員登録</button></p>
@@ -68,7 +68,7 @@ pts.forEach((p,i)=>{let px=60+i/(119)*790,py=250-(p-mn)/(mx-mn)*240;i?x.lineTo(p
 let up=pos?rate>=pos.start:pts[pts.length-1]>=pts[0];
 x.strokeStyle=up?'#e6a817':'#2196c9';x.lineWidth=3;x.stroke();
 document.getElementById('diff').style.color=up?'#e6a817':'#2196c9';}
-function confirmTrade(side){if(pos)return alert('保有中のポジションがあります');
+let loggedIn=false;function confirmTrade(side){if(!loggedIn){alert('投資をやるなら、まず口座（アカウント）を作ってログインしてください。');screen('auth');return}if(pos)return alert('保有中のポジションがあります');
 let d=+document.getElementById('dur').value,a=+document.getElementById('amt').value;
 if(a>bal)return alert('ポイントが足りません');
 if(!confirm(side+' で開始します。判定時間は '+document.getElementById('dur').selectedOptions[0].text+'、手動決済はできません。よろしいですか？'))return;
@@ -99,11 +99,11 @@ timer.textContent='残り有効時間 '+Math.floor(s/60)+'分'+(s%60)+'秒';if(s
 function verify(){if(Date.now()>codeEnd)return authMsg.textContent='コードの有効期限が切れました。再送信してね。';
 if(acode.value!=code)return authMsg.textContent='コードが違います。';
 let u=users(),x=u.find(x=>x.mail==amail.value.trim());if(x)x.verified=true;saveUsers(u);
-authMsg.textContent='本登録が完了しました。ログインできます。';}
+authMsg.textContent='本登録が完了しました。ログインできます。';guideText.textContent='本登録が完了しました。ログインしてください。';tab('login');}
 function login(){let u=users(),x=u.find(x=>x.mail==amail.value.trim());
 if(!x)return authMsg.textContent='アカウントが見つかりません。';
 if(!x.verified){authMsg.textContent='本登録が終わっていません。認証コードを入力してね。';sendCode();return}
-authMsg.textContent='ログインしました。こんにちは、'+x.name+'さん。';document.getElementById('name').value=x.name;}
+authMsg.textContent='ログインしました。こんにちは、'+x.name+'さん。';document.getElementById('name').value=x.name;loggedIn=true;guideText.textContent='ログインしました。取引画面へ進みます。ポイントの確認はポイント管理用アカウントでもできます。';screen('trade');}
 function dupChoice(n){authMsg.textContent='選択 '+n+' を記録しました。運営確認へ回します。';}
 
 [["1分",60],["3分",180],["7分",420],["10分",600],["30分",1800],["1時間",3600],["3時間",10800]].forEach(([label,v],i)=>{
