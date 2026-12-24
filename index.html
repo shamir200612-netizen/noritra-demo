@@ -13,9 +13,10 @@ select,input{padding:11px;font-size:16px;border:1px solid #cfe8f5;border-radius:
 .nav{display:flex;gap:8px}.nav button{flex:1}.nav button.on{background:#ffe066;font-weight:bold}
 .durs{display:flex;flex-wrap:wrap;gap:6px}.durs button{padding:9px 12px;background:#eef7fc}.durs button.on{background:#ffe066;font-weight:bold}
 .bigRate{font-size:34px;font-weight:bold}.tradeBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tradeBtns button{padding:18px;font-size:20px}</style></head>
+.tradeBtns button{padding:18px;font-size:20px}.page{display:none}.page.on{display:block;animation:fade .25s}@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.topnav{position:sticky;top:0;background:#fff;padding:8px 0;z-index:5}</style></head>
 <body><header><h1>ノリトラ デモシミュレーター</h1></header>
-<main><div class="card" id="guide" style="background:#fff8d6"><b>はじめに</b><p id="guideText">投資を始めるには、まず投資用アカウントを作ってください。</p></div><div class="nav"><button id="navAuth" class="on" onclick="screen('auth')">ログイン／会員登録</button><button id="navTrade" onclick="screen('trade')">チャート・取引</button></div>
+<main><div class="card" id="guide" style="background:#fff8d6"><b>はじめに</b><p id="guideText">投資を始めるには、まず投資用アカウントを作ってください。</p></div><div class="nav"><button id="navAuth" class="on" onclick="screen('auth')">ログイン／会員登録</button><button id="navTrade" onclick="screen('trade')">チャート・取引</button><button onclick="page('mypage')">マイページ</button><button onclick="page('faq')">FAQ・お問い合わせ</button></div>
 <div class="card"><b>お知らせ</b><p>いつもご利用ありがとうございます。本日も通常通りご利用いただけます。</p>
 </div>
 <div class="card" id="auth"><h2>ログイン・会員登録</h2><p><button onclick="tab('login')">ログイン</button> <button onclick="tab('register')">会員登録</button></p>
@@ -114,5 +115,23 @@ invite.textContent='NORI-'+Math.random().toString(36).slice(2,8).toUpperCase();
 let lh=JSON.parse(localStorage.getItem('noritraLogin')||'[]');
 lh.unshift(new Date().toLocaleString()+' ログイン');localStorage.setItem('noritraLogin',JSON.stringify(lh.slice(0,10)));
 lhist.innerHTML=lh.slice(0,10).map(x=>'<li>'+x+'</li>').join('');
+
+// ページ切り替え：1画面に1ページだけ表示
+function page(name){
+  document.querySelectorAll('.card').forEach(c=>{
+    let h=c.querySelector('h2')?c.querySelector('h2').textContent:'';
+    let pg='trade';
+    if(c.id=='auth'||c.id=='guide')pg='auth';
+    else if(h.includes('マイページ'))pg='mypage';
+    else if(h.includes('FAQ'))pg='faq';
+    else if(h.includes('お知らせ'))pg='auth';
+    c.classList.add('page');c.classList.toggle('on',pg==name);
+  });
+  if(name=='trade'){app.style.display='block';auth.style.display='none'}
+  if(name=='auth'){auth.style.display='block'}
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+let _screen=screen;screen=function(m){_screen(m);page(m)};
+page('auth');
 draw();
 </script></body></html>
