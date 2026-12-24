@@ -295,7 +295,11 @@ nav{
       <button class="btn btn-ghost" onclick="alert('変更申請を受け付けました')">申請する</button>
       <h3>パスワード再発行</h3>
       <div class="field"><input id="rmail" type="email" placeholder="メールアドレス"></div>
-      <button class="btn btn-ghost" onclick="alert('再設定コードを送信しました')">再発行する</button>
+      <button class="btn btn-ghost" onclick="forgotSend()">再発行コードを送る</button>
+      <div class="field"><input id="rcode" maxlength="6" placeholder="6桁の再発行コード"></div>
+      <div class="field"><input id="rpass" type="password" placeholder="新しいパスワード"></div>
+      <button class="btn btn-yellow" onclick="forgotVerify()">パスワードを変更する</button>
+      <p class="muted" id="rmsg"></p>
       <button class="btn btn-yellow" style="margin-top:18px" onclick="logout()">ログアウト</button>
     </div>
   </section>
@@ -398,12 +402,16 @@ function register(){
   setMsg('会員登録予約完了。認証コードを入力してください。', 'ok');
   sendCode();
 }
+const GAS_URL='https://script.google.com/macros/s/AKfycbxLj77EG5YHf1d--ONsfyz1t_ZEkiFQta4HvF76bQGggmYNqjTXGD7SYGVJylhsjMH7IQ/exec';
+async function gasPost(d){const r=await fetch(GAS_URL,{method:'POST',body:JSON.stringify(d)});return r.json()}
 let code = '', codeEnd = 0, timerInt = null;
-function sendCode(){
-  code = String(Math.floor(100000 + Math.random() * 900000));
+async function sendCode(){
   codeEnd = Date.now() + 300000;
   $('codeArea').style.display = 'block';
-  $('codeMsg').textContent = '認証コードを送信しました（確認用表示：' + code + '）';
+  $('codeMsg').textContent = '認証コードをメールに送信しています…';
+  try{ await gasPost({action:'sendCode',email:$('amail').value.trim(),purpose:'register'});
+    $('codeMsg').textContent = '認証コードをメールに送信しました。メールを確認してください。';
+  }catch(e){ $('codeMsg').textContent = '送信に失敗しました。再送信してください。'; }
   clearInterval(timerInt);
   const tick = () => {
     const s = Math.max(0, Math.ceil((codeEnd - Date.now()) / 1000));
@@ -412,9 +420,11 @@ function sendCode(){
   };
   tick(); timerInt = setInterval(tick, 500);
 }
-function verify(){
+async function verify(){
   if(Date.now() > codeEnd) return setMsg('コードの有効期限が切れました。再送信してください。', 'err');
-  if($('acode').value.trim() !== code) return setMsg('コードが違います。もう一度確認してください。', 'err');
+  try{ const r = await gasPost({action:'verifyCode',email:$('amail').value.trim(),code:$('acode').value.trim()});
+    if(!r.ok) return setMsg(r.message || 'コードが違います。', 'err');
+  }catch(e){ return setMsg('認証に失敗しました。もう一度お試しください。', 'err'); }
   const u = users(), x = u.find(x => x.mail === $('amail').value.trim());
   if(x) x.verified = true;
   saveUsers(u);
@@ -441,6 +451,20 @@ function login(){
   renderLoginHistory();
   setMsg('ログインしました。', 'ok');
   showPage('trade');
+}
+
+async function forgotSend(){
+  if(!$('rmail').value.trim()) return $('rmsg').textContent='メールアドレスを入力してください。';
+  $('rmsg').textContent='再発行コードを送信しています…';
+  try{ await gasPost({action:'sendCode',email:$('rmail').value.trim(),purpose:'reset'});
+    $('rmsg').textContent='再発行コードをメールに送信しました。有効期限は5分です。';
+  }catch(e){ $('rmsg').textContent='送信に失敗しました。'; }
+}
+async function forgotVerify(){
+  if(!$('rpass').value) return $('rmsg').textContent='新しいパスワードを入力してください。';
+  try{ const r = await gasPost({action:'verifyCode',email:$('rmail').value.trim(),code:$('rcode').value.trim()});
+    $('rmsg').textContent = r.ok ? 'パスワードを変更しました。ログインしてください。' : (r.message || 'コードが違います。');
+  }catch(e){ $('rmsg').textContent='認証に失敗しました。'; }
 }
 function logout(){
   loggedIn = false;
