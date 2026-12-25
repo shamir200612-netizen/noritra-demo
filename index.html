@@ -387,14 +387,18 @@ function saveUsers(u){ localStorage.setItem('noritraUsers', JSON.stringify(u)); 
 function unlockPointAccount(){ $('pointOpt').disabled = false; $('pointOpt').textContent = 'ポイント管理用アカウント'; }
 if(users().some(u => u.verified)) unlockPointAccount();
 
-function register(){
+async function register(){
   const n = $('aname').value.trim(), m = $('amail').value.trim(), pw = $('apass').value;
   if(!n || !m || !pw) return setMsg('ニックネーム・メールアドレス・パスワードを全部入力してください。', 'err');
-  const u = users();
-  if(u.some(x => x.name === n || x.mail === m)){
-    $('dup').style.display = 'block';
-    return setMsg('制限中です。お問い合わせのみ利用できます。', 'err');
-  }
+  // 重複判定はスプレッドシート（GAS）だけを見る。端末内の未完了登録では制限しない
+  try{
+    const r = await gasPost({action:'register', nickname:n, type:$('atype').value});
+    if(r && r.duplicate){
+      $('dup').style.display = 'block';
+      return setMsg('制限中です。お問い合わせのみ利用できます。', 'err');
+    }
+  }catch(e){ /* GASに繋がらない時は制限しない */ }
+  const u = users().filter(x => x.mail !== m);
   u.push({name:n, mail:m, type:$('atype').value, verified:false});
   saveUsers(u);
   setStep(2);
@@ -473,8 +477,9 @@ function logout(){
   showPage('auth');
 }
 function dupChoice(n){
-  setMsg('選択 ' + n + ' を記録しました。運営確認へ回します。', 'ok');
   $('dup').style.display = 'none';
+  if(n === 4){ setMsg('制限を解除しました。もう一度登録してください。', 'ok'); }
+  else setMsg('選択 ' + n + ' を記録しました。運営確認へ回します。', 'ok');
 }
 function renderLoginHistory(){
   const lh = JSON.parse(localStorage.getItem('noritraLogin') || '[]');
