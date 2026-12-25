@@ -407,7 +407,7 @@ async function register(){
   sendCode();
 }
 const GAS_URL='https://script.google.com/macros/s/AKfycbxLj77EG5YHf1d--ONsfyz1t_ZEkiFQta4HvF76bQGggmYNqjTXGD7SYGVJylhsjMH7IQ/exec';
-async function gasPost(d){const r=await fetch(GAS_URL,{method:'POST',body:JSON.stringify(d)});return r.json()}
+async function gasPost(d){const u=GAS_URL+'?'+new URLSearchParams(d);const r=await fetch(u);return r.json()}
 let code = '', codeEnd = 0, timerInt = null;
 async function sendCode(){
   codeEnd = Date.now() + 300000;
