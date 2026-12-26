@@ -180,7 +180,7 @@ nav{
 <main id="main">
   <!-- ログイン／会員登録 -->
   <section class="page on" id="page-auth">
-    <div class="guide"><div class="dot">!</div><p id="guideText">投資を始めるには、まず投資用アカウントを作ってください。</p></div>
+    <div class="guide"><div class="dot">!</div><p id="guideText">投資を始めるには、まず投資用オールポートアカウントを作ってください。</p></div>
     <div class="steps" id="steps">
       <span class="done">1. 会員登録</span><span id="step2">2. 認証コード</span><span id="step3">3. ログイン</span><span id="step4">4. 取引開始</span>
     </div>
@@ -189,11 +189,12 @@ nav{
         <button id="segRegister" class="on" onclick="tab('register')">会員登録</button>
         <button id="segLogin" onclick="tab('login')">ログイン</button>
       </div>
+      <p class="muted" style="margin:10px 0 0">オールポートアカウントは全サイト共通です。サイトごとに別々に作る必要はありません。</p>
       <div class="field">
-        <label for="atype">アカウントの種類</label>
+        <label for="atype">オールポートアカウントの種類</label>
         <select id="atype">
-          <option value="投資用アカウント">投資用アカウント</option>
-          <option value="ポイント管理用アカウント" id="pointOpt" disabled>ポイント管理用アカウント（投資用作成後）</option>
+          <option value="投資用アカウント">投資用オールポートアカウント</option>
+          <option value="ポイント管理用アカウント" id="pointOpt" disabled>ポイント管理用オールポートアカウント（投資用作成後）</option>
         </select>
       </div>
       <div class="field">
@@ -227,7 +228,7 @@ nav{
       <p class="msg" id="authMsg"></p>
 
       <div class="chat" id="dup" style="display:none">
-        <p><b>AIチャットボット</b><br>重複の可能性を自動検知しました。アカウントは制限されています。重複登録は利用規約外です。どうしますか？</p>
+        <p><b>AIチャットボット</b><br>重複の可能性を自動検知しました。オールポートアカウントは制限されています。重複登録は利用規約外です。どうしますか？</p>
         <div class="choices">
           <button onclick="dupChoice(1)">1. 新規側を削除する</button>
           <button onclick="dupChoice(2)">2. 凍結でいい</button>
@@ -312,8 +313,8 @@ nav{
       <p class="faq-a">A. はい。最初に100ptが付与されます。</p>
       <p class="faq-q">Q. 手動で決済できますか？</p>
       <p class="faq-a">A. できません。選んだ判定時間が来ると自動で決済されます。</p>
-      <p class="faq-q">Q. アカウントは2つ必要ですか？</p>
-      <p class="faq-a">A. まず投資用アカウントを作ってください。ポイント管理用アカウントはそのあとで作成できます。</p>
+      <p class="faq-q">Q. オールポートアカウントは2つ必要ですか？</p>
+      <p class="faq-a">A. まず投資用オールポートアカウントを作ってください。ポイント管理用オールポートアカウントはそのあとで作成できます。</p>
     </div>
     <div class="card">
       <h2>お問い合わせ</h2>
@@ -353,8 +354,8 @@ function goPage(name){
   if(MAINTENANCE) name = 'maint';
   if(name === 'trade' && !loggedIn){
     showPage('auth');
-    setGuide('投資をやるなら、まず口座（アカウント）を作ってログインしてください。');
-    setMsg('まずは投資用アカウントの作成からお願いします。', 'err');
+    setGuide('投資をやるなら、まず口座（オールポートアカウント）を作ってログインしてください。');
+    setMsg('まずは投資用オールポートアカウントの作成からお願いします。', 'err');
     return;
   }
   showPage(name);
@@ -384,7 +385,7 @@ function tab(m){
 }
 function users(){ return JSON.parse(localStorage.getItem('noritraUsers') || '[]'); }
 function saveUsers(u){ localStorage.setItem('noritraUsers', JSON.stringify(u)); }
-function unlockPointAccount(){ $('pointOpt').disabled = false; $('pointOpt').textContent = 'ポイント管理用アカウント'; }
+function unlockPointAccount(){ $('pointOpt').disabled = false; $('pointOpt').textContent = 'ポイント管理用オールポートアカウント'; }
 if(users().some(u => u.verified)) unlockPointAccount();
 
 async function register(){
@@ -435,13 +436,13 @@ async function verify(){
   unlockPointAccount();
   setStep(3);
   $('codeArea').style.display = 'none';
-  setGuide('本登録が完了しました。ログインしてください。ポイント管理用アカウントも作成できるようになりました。');
+  setGuide('本登録が完了しました。ログインしてください。ポイント管理用オールポートアカウントも作成できるようになりました。');
   setMsg('本登録が完了しました。ログインできます。', 'ok');
   tab('login');
 }
 function login(){
   const u = users(), x = u.find(x => x.mail === $('amail').value.trim());
-  if(!x) return setMsg('アカウントが見つかりません。先に会員登録してください。', 'err');
+  if(!x) return setMsg('オールポートアカウントが見つかりません。先に会員登録してください。', 'err');
   if(!x.verified){
     setMsg('本登録が終わっていません。認証コードを入力してください。', 'err');
     return sendCode();
@@ -570,7 +571,7 @@ setInterval(() => {
 function confirmTrade(side){
   if(!loggedIn){
     showPage('auth');
-    setGuide('投資をやるなら、まず口座（アカウント）を作ってログインしてください。');
+    setGuide('投資をやるなら、まず口座（オールポートアカウント）を作ってログインしてください。');
     return;
   }
   if(pos) return alert('保有中のポジションがあります。自動決済までお待ちください。');
